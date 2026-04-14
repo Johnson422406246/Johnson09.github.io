@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>掌龙量化 | 黄金对冲双引擎 · 基金级风控系统</title>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- GSAP 动画库 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: radial-gradient(circle at 10% 20%, #0a0f1e, #03060c);
+            font-family: 'Inter', 'Poppins', 'Segoe UI', system-ui, -apple-system, 'Roboto', sans-serif;
+            color: #eef5ff;
+            padding: 2rem 1.5rem 3rem;
+            line-height: 1.4;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 动态粒子背景 */
+        #particles-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            background: radial-gradient(ellipse at 30% 40%, rgba(0, 30, 60, 0.4) 0%, rgba(0, 0, 0, 0.7) 100%);
+        }
+
+        .container {
+            max-width: 1440px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* 玻璃卡片 */
+        .glass-card {
+            background: rgba(12, 20, 35, 0.65);
+            backdrop-filter: blur(12px);
+            border-radius: 2rem;
+            border: 1px solid rgba(70, 130, 200, 0.3);
+            box-shadow: 0 25px 40px -12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+            margin-bottom: 2rem;
+        }
+
+        .glass-card:hover {
+            border-color: rgba(245, 176, 66, 0.5);
+            box-shadow: 0 30px 45px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(245, 176, 66, 0.2);
+            transform: translateY(-3px);
+        }
+
+        .card-padding {
+            padding: 1.6rem 2rem;
+        }
+
+        /* 金色渐变文字 */
+        .gold-gradient {
+            background: linear-gradient(135deg, #F5B042 0%, #FFD966 70%, #E6A017 100%);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            font-weight: 800;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            border-left: 4px solid #F5B042;
+            padding-left: 1rem;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1.8rem;
+            margin-bottom: 1.8rem;
+        }
+
+        .param-group {
+            margin-bottom: 1.2rem;
+        }
+        label {
+            display: block;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 500;
+            color: #9ab3d5;
+            margin-bottom: 0.4rem;
+        }
+        input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid #2c405c;
+            border-radius: 1.2rem;
+            padding: 0.8rem 1rem;
+            color: #ffffff;
+            font-weight: 500;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+        input:focus {
+            outline: none;
+            border-color: #F5B042;
+            box-shadow: 0 0 0 3px rgba(245, 176, 66, 0.2);
+            background: #0a111f;
+        }
+
+        .kpi-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1.2rem;
+        }
+        .kpi-card {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.35);
+            border-radius: 1.5rem;
+            padding: 1rem 1.2rem;
+            border: 1px solid rgba(245, 176, 66, 0.25);
+        }
+        .kpi-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: #8da3ce;
+        }
+        .kpi-value {
+            font-size: 1.8rem;
+            font-weight: 800;
+            font-family: monospace;
+            color: #F5B042;
+        }
+
+        .slider-live {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 1.5rem;
+            padding: 1.2rem;
+            margin-top: 0.5rem;
+        }
+        input[type="range"] {
+            width: 100%;
+            height: 4px;
+            -webkit-appearance: none;
+            background: #2c3e66;
+            border-radius: 4px;
+        }
+        input[type="range"]:focus {
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: #F5B042;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 8px #F5B042;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 8px;
+        }
+        .data-table th {
+            text-align: center;
+            padding: 0.8rem 0.4rem;
+            font-weight: 600;
+            color: #ccdeff;
+            background: rgba(20, 35, 55, 0.6);
+            border-radius: 1rem;
+        }
+        .data-table td {
+            text-align: center;
+            padding: 0.7rem 0.3rem;
+            background: rgba(8, 16, 28, 0.5);
+            border-radius: 1rem;
+            transition: all 0.2s;
+        }
+        .data-table tr:hover td {
+            background: rgba(245, 176, 66, 0.15);
+            transform: scale(1.01);
+        }
+        .table-row-animate {
+            animation: tableGlow 0.4s ease-out;
+        }
+        @keyframes tableGlow {
+            0% { background-color: rgba(245, 176, 66, 0.3); transform: scale(0.98);}
+            100% { background-color: rgba(8, 16, 28, 0.5); transform: scale(1);}
+        }
+
+        .badge-gold {
+            background: linear-gradient(105deg, #F5B04220, #F5B04208);
+            border-left: 3px solid #F5B042;
+            padding: 0.8rem 1rem;
+            border-radius: 1rem;
+        }
+
+        .chart-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.8rem;
+            margin-bottom: 1.8rem;
+        }
+        .chart-box {
+            flex: 1;
+            min-width: 280px;
+        }
+
+        .footer-contact {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+        }
+        button {
+            background: linear-gradient(95deg, #F5B042, #d18f2c);
+            border: none;
+            padding: 0.5rem 1.2rem;
+            border-radius: 2rem;
+            font-weight: 700;
+            color: #0a0f1e;
+            cursor: pointer;
+        }
+
+        @media (max-width: 720px) {
+            body { padding: 1rem; }
+            .card-padding { padding: 1.2rem; }
+            .kpi-value { font-size: 1.3rem; }
+        }
+    </style>
+</head>
+<body>
+<div id="particles-bg"></div>
+<div class="container">
+    <!-- 头部品牌 -->
+    <div class="glass-card card-padding" style="margin-bottom: 1.8rem;">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;">
+            <div>
+                <h1 style="font-size: 2rem; font-weight: 800;"><span class="gold-gradient">⚡ 掌龙算法量化</span><span style="font-size: 1rem; margin-left: 12px;">双引擎对冲系统</span></h1>
+                <p style="color: #bcd0ff; margin-top: 6px;">黄金外汇 · 非对称套利 | 投资人保本 + 交易所可持续模型</p>
+            </div>
+            <div style="background: rgba(0,0,0,0.5); border-radius: 2rem; padding: 0.6rem 1.2rem; text-align: center;">
+                <div style="font-weight: 700;">👑 创始人：阿雄</div>
+                <div style="display: flex; gap: 12px; font-size: 0.8rem; margin-top: 6px;">
+                    <span>📞 <a href="tel:13625016501" style="color:#F5B042; text-decoration: none;">13625016501</a> 微信</span>
+                    <span>✉️ <a href="mailto:422406246@qq.com" style="color:#F5B042;">422406246@qq.com</a></span>
+                </div>
+            </div>
+        </div>
+        <div class="badge-gold" style="margin-top: 1rem;">
+            🚀 掌龙算法量化：专注于黄金外汇量化交易，提供零本金亏损对冲策略 + 交易所盈亏平衡监控。我们不仅赋能交易者，更确保生态共赢。
+        </div>
+    </div>
+
+    <!-- 参数配置 + 核心指标 -->
+    <div class="grid-2">
+        <div class="glass-card card-padding">
+            <div class="section-title"><span>📊 投资参数引擎</span></div>
+            <div class="param-group">
+                <label>💰 总投资金额 (USD)</label>
+                <input type="number" id="totalCapital" value="2000000" step="10000">
+            </div>
+            <div class="param-group">
+                <label>⚖️ 每组单边本金 (USD) [A/B各投]</label>
+                <input type="number" id="unitPerSide" value="10000" step="1000">
+            </div>
+            <div class="badge-gold" style="margin-top: 1rem; font-size: 0.8rem;">
+                📐 模型核心：A胜(B爆仓) → 投资人+8000，B平台盈利+7000；B胜(A爆仓) → 投资人保本，B平台亏损-10000。
+            </div>
+        </div>
+
+        <div class="glass-card card-padding">
+            <div class="section-title"><span>📈 实时核心指标</span></div>
+            <div class="kpi-row">
+                <div class="kpi-card"><div class="kpi-label">有效对冲组数</div><div class="kpi-value" id="liveGroups">--</div></div>
+                <div class="kpi-card"><div class="kpi-label">单组总成本</div><div class="kpi-value" id="liveCostPerGroup">--</div></div>
+                <div class="kpi-card"><div class="kpi-label">总占用资金</div><div class="kpi-value" id="liveUsedCapital">--</div></div>
+            </div>
+            <div class="slider-live">
+                <label>🎯 实时胜率调节 (A交易所胜率) → <span id="sliderWinRateVal" style="color:#F5B042; font-weight:800;">70%</span></label>
+                <input type="range" id="winRateSlider" min="0" max="100" step="1" value="70">
+                <div style="display: flex; justify-content: space-between; margin-top: 0.8rem;">
+                    <span>投资人净利润: <strong id="dynamicProfitPreview" class="gold-gradient">0 USD</strong></span>
+                    <span>ROI: <strong id="dynamicROIPreview">0%</strong></span>
+                </div>
+                <div style="margin-top: 8px; font-size:0.75rem; background:#00000030; border-radius: 1rem; padding: 5px;">
+                    ⚖️ B平台期望盈亏(单组): <span id="bExchangePreview" style="color:#F5B042;">0</span> USD
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 双图表区：投资人收益曲线 + B交易所盈亏曲线 -->
+    <div class="chart-row">
+        <div class="glass-card card-padding chart-box">
+            <div class="section-title"><span>📈 投资人期望收益曲线</span></div>
+            <div style="height: 280px;">
+                <canvas id="profitChart"></canvas>
+            </div>
+        </div>
+        <div class="glass-card card-padding chart-box">
+            <div class="section-title"><span>🏦 交易所B盈亏统计图</span></div>
+            <div style="height: 280px;">
+                <canvas id="exchangeBChart"></canvas>
+            </div>
+            <div class="badge-gold" style="margin-top: 0.8rem; font-size:0.75rem;">
+                💡 盈亏平衡点: 胜率 ≥ 58.82% 时B平台期望不亏损。当前滑块的B盈亏见上方预览。
+            </div>
+        </div>
+    </div>
+
+    <!-- 胜率阶梯对比表（投资人收益 + B交易所盈亏综合展示） -->
+    <div class="glass-card card-padding">
+        <div class="section-title"><span>📋 综合损益表 (不同胜率下投资人与B交易所期望盈亏)</span></div>
+        <div style="overflow-x: auto;">
+            <table class="data-table" id="comprehensiveTable">
+                <thead>
+                    <tr><th>胜率 (A胜)</th><th>投资人净利润(USD)</th><th>投资人ROI</th><th>B交易所期望盈亏(USD)</th><th>组数</th></tr>
+                </thead>
+                <tbody id="tableBodyDynamic">
+                    <tr><td colspan="5">加载中...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="footnote" style="color:#8098c9; margin-top: 1rem;">※ B交易所盈亏模型：A胜时B盈利+7000，B胜时B亏损-10000。当胜率≥58.82%时，B平台期望盈亏非负，策略可持续共赢。</div>
+    </div>
+
+    <!-- 资金规模 + 综合建议 -->
+    <div class="grid-2">
+        <div class="glass-card card-padding">
+            <div class="section-title">🏦 最优资金规模分析</div>
+            <p>✔ 每组独立保本，组数 ≥ 30 可将胜率波动降至最低。<br>
+            ✔ 当前组数: <span id="groupCountAdvice">-</span>，<span id="stabilityText">-</span><br>
+            ✔ 推荐最低资金: <strong id="optimalCapitalAdvice" class="gold-gradient">-</strong> 以实现30组平滑收益曲线。</p>
+            <div style="margin-top: 12px;">⚡ 每组固定成本，复投策略可产生复利奇迹。</div>
+        </div>
+        <div class="glass-card card-padding">
+            <div class="section-title">📌 综合共赢策略建议</div>
+            <p>▸ 为确保B交易所不亏损，建议实际交易胜率控制在 <strong class="gold-gradient">≥ 60%</strong> 以上。<br>
+            ▸ 本模型通过对冲实现投资人绝对保本，同时通过择时信号提升A胜率至65%+，可使B平台获得稳定利润。<br>
+            ▸ 掌龙算法提供智能信号增强模块，详情联系创始人阿雄 (微信 13625016501)。</p>
+        </div>
+    </div>
+
+    <div class="glass-card card-padding" style="text-align: center;">
+        <div class="footer-contact">
+            <span>© 掌龙算法量化 · 让量化成为盈利武器</span>
+            <span style="color:#F5B042;">📞 合作专线: 13625016501 (微信同号)</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---------- 核心常量 ----------
+    const PROFIT_PER_WIN = 8000;        // 投资人单组盈利（A胜）
+    const B_PROFIT_ON_A_WIN = 7000;     // A胜时B交易所盈利
+    const B_LOSS_ON_B_WIN = -10000;     // B胜时B交易所亏损
+
+    // DOM 绑定
+    const totalCapitalInput = document.getElementById('totalCapital');
+    const unitPerSideInput = document.getElementById('unitPerSide');
+    const liveGroupsSpan = document.getElementById('liveGroups');
+    const liveCostPerGroupSpan = document.getElementById('liveCostPerGroup');
+    const liveUsedCapitalSpan = document.getElementById('liveUsedCapital');
+    const winRateSlider = document.getElementById('winRateSlider');
+    const sliderWinRateVal = document.getElementById('sliderWinRateVal');
+    const dynamicProfitPreview = document.getElementById('dynamicProfitPreview');
+    const dynamicROIPreview = document.getElementById('dynamicROIPreview');
+    const bExchangePreview = document.getElementById('bExchangePreview');
+    const tableBodyDynamic = document.getElementById('tableBodyDynamic');
+    const groupCountAdviceSpan = document.getElementById('groupCountAdvice');
+    const stabilityTextSpan = document.getElementById('stabilityText');
+    const optimalCapitalAdviceSpan = document.getElementById('optimalCapitalAdvice');
+
+    let profitChart = null;      // 投资人收益图
+    let exchangeChart = null;    // B交易所盈亏图
+    let currentGroups = 0;
+    let currentTotalCapital = 2000000;
+    let currentUnitSide = 10000;
+
+    // 辅助函数
+    function computeGroups(capital, unitSide) {
+        if (unitSide <= 0) return 0;
+        const costPerGroup = unitSide * 2;
+        return Math.floor(capital / costPerGroup);
+    }
+
+    function investorProfit(groups, winRate) {
+        return groups * PROFIT_PER_WIN * winRate;
+    }
+
+    function bExchangeExpect(groups, winRate) {
+        // 期望盈亏 = 组数 * [ winRate * B_PROFIT_ON_A_WIN + (1-winRate) * B_LOSS_ON_B_WIN ]
+        const perGroupExpect = winRate * B_PROFIT_ON_A_WIN + (1 - winRate) * B_LOSS_ON_B_WIN;
+        return groups * perGroupExpect;
+    }
+
+    function computeROI(profit, capital) {
+        if (capital <= 0) return 0;
+        return profit / capital;
+    }
+
+    // 数字滚动动画
+    function animateNumber(element, targetValue, isMoney = false, prefix = '') {
+        const start = parseFloat(element.innerText.replace(/[^0-9.-]/g, '')) || 0;
+        if (isNaN(start)) return;
+        gsap.to({val: start}, {
+            val: targetValue,
+            duration: 0.6,
+            ease: "power2.out",
+            onUpdate: function() {
+                let val = Math.floor(this.targets()[0].val);
+                if (isMoney) element.innerText = `${prefix}$${val.toLocaleString()}`;
+                else element.innerText = `${prefix}${val.toLocaleString()}`;
+            },
+            onComplete: () => {
+                if (isMoney) element.innerText = `${prefix}$${targetValue.toLocaleString()}`;
+                else element.innerText = `${prefix}${targetValue.toLocaleString()}`;
+            }
+        });
+    }
+
+    // 刷新所有UI (图表、表格、KPI)
+    function refreshAllUI() {
+        let totalCapital = parseFloat(totalCapitalInput.value);
+        let unitSide = parseFloat(unitPerSideInput.value);
+        if (isNaN(totalCapital) || totalCapital <= 0) totalCapital = 100000;
+        if (isNaN(unitSide) || unitSide <= 0) unitSide = 10000;
+        if (unitSide < 100) unitSide = 100;
+        totalCapitalInput.value = totalCapital;
+        unitPerSideInput.value = unitSide;
+
+        currentTotalCapital = totalCapital;
+        currentUnitSide = unitSide;
+        const groups = computeGroups(totalCapital, unitSide);
+        currentGroups = groups;
+        const costPerGroup = unitSide * 2;
+        const usedCapital = groups * costPerGroup;
+
+        // 更新KPI
+        animateNumber(liveGroupsSpan, groups);
+        animateNumber(liveCostPerGroupSpan, costPerGroup, true, '');
+        animateNumber(liveUsedCapitalSpan, usedCapital, true, '');
+        groupCountAdviceSpan.innerText = groups;
+        const recommend30 = 30 * costPerGroup;
+        optimalCapitalAdviceSpan.innerText = `$${recommend30.toLocaleString()}`;
+        stabilityTextSpan.innerHTML = groups >= 30 ? '✅ 已超过30组，稳定性极佳' : '⚠️ 建议增加至30组以上平滑波动';
+
+        // 滑块实时预览
+        const sliderWin = parseFloat(winRateSlider.value) / 100;
+        sliderWinRateVal.innerText = `${(sliderWin*100).toFixed(0)}%`;
+        const previewInvestProfit = investorProfit(groups, sliderWin);
+        const previewROI = computeROI(previewInvestProfit, totalCapital);
+        const previewBExpect = bExchangeExpect(groups, sliderWin);
+        dynamicProfitPreview.innerText = `$${previewInvestProfit.toLocaleString()}`;
+        dynamicROIPreview.innerText = `${(previewROI*100).toFixed(2)}%`;
+        bExchangePreview.innerText = `$${previewBExpect.toLocaleString()}`;
+
+        // 更新综合表格 (胜率10%~100%)
+        const winRates = [];
+        for (let i = 10; i <= 100; i += 10) winRates.push(i/100);
+        let tableHTML = '';
+        for (let i=0; i<winRates.length; i++) {
+            const p = winRates[i];
+            const profitInv = investorProfit(groups, p);
+            const roiInv = computeROI(profitInv, totalCapital);
+            const bProfit = bExchangeExpect(groups, p);
+            tableHTML += `<tr class="table-row-hover">
+                <td style="font-weight:600;">${(p*100).toFixed(0)}%</td>
+                <td style="color:#F5B042; font-weight:700;">$${profitInv.toLocaleString()}</td>
+                <td>${(roiInv*100).toFixed(2)}%</td>
+                <td style="${bProfit >=0 ? 'color:#6fcf97;' : 'color:#e67e22;'}">$${bProfit.toLocaleString()}</td>
+                <td>${groups} 组</td>
+            </tr>`;
+        }
+        tableBodyDynamic.innerHTML = tableHTML;
+        const rows = tableBodyDynamic.querySelectorAll('tr');
+        rows.forEach(row => { row.classList.add('table-row-animate'); setTimeout(()=> row.classList.remove('table-row-animate'), 500); });
+
+        // 更新两个图表
+        const chartRates = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0];
+        const investProfits = chartRates.map(p => investorProfit(groups, p));
+        const bProfits = chartRates.map(p => bExchangeExpect(groups, p));
+        const chartLabels = chartRates.map(r => `${(r*100).toFixed(0)}%`);
+
+        // 投资人图表
+        if (profitChart) {
+            profitChart.data.datasets[0].data = investProfits;
+            profitChart.data.labels = chartLabels;
+            profitChart.update();
+        } else {
+            const ctx = document.getElementById('profitChart').getContext('2d');
+            profitChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: chartLabels,
+                    datasets: [{
+                        label: `投资人净利润 (USD) 组数${groups}`,
+                        data: investProfits,
+                        borderColor: '#F5B042',
+                        backgroundColor: 'rgba(245,176,66,0.1)',
+                        borderWidth: 3,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#FFD966',
+                        pointBorderColor: '#0a0f1e',
+                        tension: 0.3,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: { tooltip: { callbacks: { label: (ctx) => `净利润: $${ctx.raw.toLocaleString()}` } }, legend: { labels: { color: '#ccdeff' } } },
+                    scales: { y: { title: { display: true, text: '收益 (USD)', color: '#bcd0ff' }, ticks: { color: '#bcd0ff', callback: (val) => '$' + val.toLocaleString() } },
+                               x: { title: { display: true, text: 'A交易所胜率', color: '#bcd0ff' }, ticks: { color: '#bcd0ff' } } }
+                }
+            });
+        }
+
+        // B交易所图表 (包含盈亏平衡线)
+        if (exchangeChart) {
+            exchangeChart.data.datasets[0].data = bProfits;
+            exchangeChart.data.labels = chartLabels;
+            exchangeChart.update();
+        } else {
+            const ctxB = document.getElementById('exchangeBChart').getContext('2d');
+            exchangeChart = new Chart(ctxB, {
+                type: 'line',
+                data: {
+                    labels: chartLabels,
+                    datasets: [
+                        {
+                            label: `B交易所期望盈亏 (USD)`,
+                            data: bProfits,
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59,130,246,0.1)',
+                            borderWidth: 3,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#60a5fa',
+                            tension: 0.3,
+                            fill: true
+                        },
+                        {
+                            label: '盈亏平衡线 (0 USD)',
+                            data: chartRates.map(() => 0),
+                            borderColor: '#f97316',
+                            borderWidth: 2,
+                            borderDash: [6, 6],
+                            pointRadius: 0,
+                            fill: false,
+                            type: 'line'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: { tooltip: { callbacks: { label: (ctx) => `期望盈亏: $${ctx.raw.toLocaleString()}` } }, legend: { labels: { color: '#ccdeff' } } },
+                    scales: { y: { title: { display: true, text: 'B交易所盈亏 (USD)', color: '#bcd0ff' }, ticks: { color: '#bcd0ff', callback: (val) => '$' + val.toLocaleString() } },
+                               x: { title: { display: true, text: 'A交易所胜率', color: '#bcd0ff' }, ticks: { color: '#bcd0ff' } } }
+                }
+            });
+        }
+    }
+
+    // 滑块事件：实时刷新预览 + 图表联动（不需要全表格重建，但为了体验调用全刷新）
+    function onSliderChange() {
+        const sliderWin = parseFloat(winRateSlider.value) / 100;
+        sliderWinRateVal.innerText = `${(sliderWin*100).toFixed(0)}%`;
+        const groups = currentGroups;
+        const totalCap = currentTotalCapital;
+        const profitInv = investorProfit(groups, sliderWin);
+        const roiInv = computeROI(profitInv, totalCap);
+        const bExp = bExchangeExpect(groups, sliderWin);
+        dynamicProfitPreview.innerText = `$${profitInv.toLocaleString()}`;
+        dynamicROIPreview.innerText = `${(roiInv*100).toFixed(2)}%`;
+        bExchangePreview.innerText = `$${bExp.toLocaleString()}`;
+        // 更新两个图表的数据曲线（动态平滑）
+        const chartRates = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0];
+        const investProfits = chartRates.map(p => investorProfit(groups, p));
+        const bProfits = chartRates.map(p => bExchangeExpect(groups, p));
+        if (profitChart) {
+            profitChart.data.datasets[0].data = investProfits;
+            profitChart.update();
+        }
+        if (exchangeChart) {
+            exchangeChart.data.datasets[0].data = bProfits;
+            exchangeChart.update();
+        }
+        // 增加微动画
+        dynamicProfitPreview.style.transform = "scale(1.02)";
+        setTimeout(()=> dynamicProfitPreview.style.transform = "", 200);
+        bExchangePreview.style.transform = "scale(1.02)";
+        setTimeout(()=> bExchangePreview.style.transform = "", 200);
+    }
+
+    // 监听参数变化
+    totalCapitalInput.addEventListener('input', () => { refreshAllUI(); });
+    unitPerSideInput.addEventListener('input', () => { refreshAllUI(); });
+    winRateSlider.addEventListener('input', onSliderChange);
+
+    // 初始化
+    refreshAllUI();
+
+    // 动态粒子背景
+    const canvasBg = document.createElement('canvas');
+    canvasBg.style.position = 'fixed';
+    canvasBg.style.top = 0;
+    canvasBg.style.left = 0;
+    canvasBg.style.width = '100%';
+    canvasBg.style.height = '100%';
+    canvasBg.style.pointerEvents = 'none';
+    canvasBg.style.zIndex = 1;
+    document.body.appendChild(canvasBg);
+    const ctxBg = canvasBg.getContext('2d');
+    let particles = [];
+    function resizeCanvas() {
+        canvasBg.width = window.innerWidth;
+        canvasBg.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    class Particle {
+        constructor() {
+            this.x = Math.random() * canvasBg.width;
+            this.y = Math.random() * canvasBg.height;
+            this.radius = Math.random() * 1.5 + 0.5;
+            this.alpha = Math.random() * 0.4 + 0.1;
+            this.speedX = (Math.random() - 0.5) * 0.3;
+            this.speedY = (Math.random() - 0.5) * 0.2;
+        }
+        update() {
+            this.x += this.speedX;
+            this.y += this.speedY;
+            if (this.x < 0) this.x = canvasBg.width;
+            if (this.x > canvasBg.width) this.x = 0;
+            if (this.y < 0) this.y = canvasBg.height;
+            if (this.y > canvasBg.height) this.y = 0;
+        }
+        draw() {
+            ctxBg.beginPath();
+            ctxBg.arc(this.x, this.y, this.radius, 0, Math.PI*2);
+            ctxBg.fillStyle = `rgba(245, 176, 66, ${this.alpha})`;
+            ctxBg.fill();
+        }
+    }
+    for (let i=0;i<120;i++) particles.push(new Particle());
+    function animateParticles() {
+        if (!ctxBg) return;
+        ctxBg.clearRect(0, 0, canvasBg.width, canvasBg.height);
+        particles.forEach(p => { p.update(); p.draw(); });
+        requestAnimationFrame(animateParticles);
+    }
+    animateParticles();
+
+    // 额外样式优化
+    const styleDynamic = document.createElement('style');
+    styleDynamic.textContent = `input[type="range"]::-webkit-slider-thumb { box-shadow: 0 0 12px #F5B042; }`;
+    document.head.appendChild(styleDynamic);
+    console.log("掌龙量化对冲双引擎已启动 | 投资人保本+B平台盈亏监控 | 创始人阿雄 136250016501");
+</script>
+</body>
+</html>
